@@ -1,0 +1,150 @@
+name: Podcast 教學版打包
+
+# 每次推送到 podcast 分支（或在 Actions 頁面按 Run workflow），就在 GitHub 的雲端電腦上
+# 編出 Windows 和 Mac 版，並放到 Releases 頁面讓同學下載。
+# 以原專案的 nightly-build.yml 為基礎（未簽章版本）。
+on:
+  push:
+    branches: [podcast]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: podcast-build
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - id: rust
+        uses: storytold/craft-common-actions/actions/rust-channel@main
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.toolchain }}
+          targets: ${{ steps.rust.outputs.targets }}
+          components: ${{ steps.rust.outputs.components }}
+      - name: Version
+        shell: pwsh
+        run: |
+          $inPkg = $false; $base = $null
+          foreach ($line in Get-Content -LiteralPath 'Cargo.toml') {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $base = ($Matches[1] -split '-')[0]; break }
+          }
+          $sha = (git rev-parse HEAD).Trim()
+          $date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          @(
+            "FILMCRAFT_BUILD_SHA=$sha"
+            "FILMCRAFT_BUILD_DATE=$date"
+            "FILMCRAFT_VERSION=${base}-nightly.$($date.Replace('-', '')).$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT.g$($sha.Substring(0, 12))"
+          ) | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build
+        shell: pwsh
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/targets
+          DIST: ${{ runner.temp }}/dist
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: ./packaging/windows/package.ps1 -Arch x64 -Nightly -BuildOnly
+      - name: Rename
+        shell: pwsh
+        run: Move-Item "$env:RUNNER_TEMP/dist/filmcraft-$env:FILMCRAFT_VERSION-windows-x86_64-nightly.unsigned.zip" "$env:RUNNER_TEMP/FilmCraft-Podcast-Windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: ${{ runner.temp }}/FilmCraft-Podcast-Windows.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  macos:
+    name: Mac (Apple 晶片)
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - id: rust
+        uses: storytold/craft-common-actions/actions/rust-channel@main
+        with:
+          targets: aarch64-apple-darwin
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.toolchain }}
+          targets: ${{ steps.rust.outputs.targets }}
+          components: ${{ steps.rust.outputs.components }}
+      - name: Version
+        run: |
+          set -euo pipefail
+          base="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"].split("-")[0])')"
+          sha="$(git rev-parse HEAD)"
+          date="$(date -u +%Y-%m-%d)"
+          {
+            echo "FILMCRAFT_BUILD_SHA=$sha"
+            echo "FILMCRAFT_BUILD_DATE=$date"
+            echo "FILMCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+          } >>"$GITHUB_ENV"
+      - name: Build
+        env:
+          FILMCRAFT_BUILD_CHANNEL: nightly-v1
+          CARGO_TARGET_DIR: ${{ runner.temp }}/targets
+          DIST: ${{ runner.temp }}/dist
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: bash packaging/macos/nightly.sh --arch aarch64
+      - name: Rename
+        run: mv "$RUNNER_TEMP/dist/filmcraft-$FILMCRAFT_VERSION-macos-aarch64-nightly.zip" "$RUNNER_TEMP/FilmCraft-Podcast-Mac.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: ${{ runner.temp }}/FilmCraft-Podcast-Mac.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: 發佈到 Releases
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="podcast-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          cp crates/ui-egui/src/podcast-allowlist.txt out/
+          cp docs/podcast-teaching.md out/
+          gh release create "$tag" out/* --target "$GITHUB_SHA" --latest \
+            --title "FilmCraft Podcast 教學版 ($(date -u +%Y-%m-%d))" \
+            --notes-file .github/podcast-release-notes.md

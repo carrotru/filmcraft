@@ -223,6 +223,7 @@ pub(crate) fn menu_items_with_focus(app: &FilmcraftApp, ctx: &egui::Context) -> 
             item.enabled = true;
         }
     }
+    crate::teaching::apply(&mut items);
     items
 }
 
@@ -246,6 +247,12 @@ fn export_preview_command<'a>(app: &FilmcraftApp, id: &'a str, params: &Value) -
 
 /// Execute a UI or engine command by id.
 pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut params: Value) -> Result<Value, String> {
+    // Podcast teaching mode: a disabled menu command does nothing, from a menu, a shortcut, a
+    // context menu or a workspace tab alike (the agent control channel is not restricted).
+    if !app.engine_call && crate::teaching::blocked(id) {
+        app.ui.status = crate::teaching::BLOCKED_STATUS.into();
+        return Ok(Value::Null);
+    }
     app.ui.script.sync_project(&app.session.project_instance);
     if let Some(command) = export_preview_command(app, id, &params) {
         return crate::panels::export_mode::preview_command(app, command, &params);
@@ -1117,6 +1124,7 @@ pub fn menu_items(app: &FilmcraftApp) -> Vec<MenuItem> {
     }
     crate::panels::workspaces::menu(app, &mut v);
     open_recent(&mut v, &app.session, |n| app.ui.language.tr(n).to_string());
+    crate::teaching::apply(&mut v);
     v
 }
 

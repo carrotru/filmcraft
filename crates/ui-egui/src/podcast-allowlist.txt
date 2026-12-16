@@ -1,0 +1,124 @@
+# FilmCraft Podcast 教學版：允許使用的選單功能
+#
+# 只有列在這裡的選單項目可以點；其他項目仍然顯示（跟 Premiere 一樣的位置），但呈灰色、點了沒反應。
+# 快捷鍵、右鍵選單、上方工作區分頁也照這份清單。
+#
+# 想調整：把這個檔案複製一份，命名為 podcast-allowlist.txt，放在 FilmCraft 執行檔旁邊，
+# 程式啟動時會優先讀那一份，不用重新編譯。
+# 想暫時恢復完整功能（老師自己用）：啟動前設定環境變數 FILMCRAFT_FULL=1。
+#
+# 格式：一行一個指令 id；結尾加 * 表示「這個開頭的全部」；# 之後是註解。
+# 所有 id 和中文對照請見 docs/podcast-teaching.md。
+
+# ── 檔案 ─────────────────────────────
+file.newProject              # 新增專案
+file.newSequence             # 新增序列
+file.newSequenceFromClip     # 從素材建立序列
+file.newBin                  # 新增素材箱
+file.open                    # 開啟專案
+file.openRecent.*            # 最近開啟的專案
+file.clearRecent
+file.close
+file.closeProject
+file.save                    # 儲存
+file.saveAs                  # 另存新檔
+file.saveCopy                # 儲存副本
+file.import                  # 匯入
+media.linkMedia              # 重新連結媒體（素材搬家後找回）
+file.exportMedia             # 匯出 > 媒體
+mode.export                  # 匯出
+
+# ── 編輯 ─────────────────────────────
+edit.undo
+edit.redo
+edit.cut
+edit.copy
+edit.paste
+edit.pasteInsert
+edit.clear
+edit.rippleDelete            # 波紋刪除
+edit.selectAll
+edit.deselectAll
+app.language.*               # 介面語言（可切換成中文）
+app.settings.audioHardware   # 偏好設定 > 音訊硬體（選耳機/喇叭）
+app.settings.autoSave        # 偏好設定 > 自動儲存
+
+# ── 素材 ─────────────────────────────
+clip.rename
+clip.audioGain               # 音訊增益
+clip.enable
+clip.link                    # 連結/取消連結影音
+clip.scaleToFrameSize        # 縮放為影格大小（不同解析度的攝影機）
+clip.fillFrame
+source.insert                # 插入
+source.overwrite             # 覆蓋
+clip.synchronize             # 同步（用音訊對齊多台攝影機）
+clip.createMulticam          # 建立多機來源序列
+clip.multicamEnable          # 多機 > 啟用
+clip.multicamFlatten         # 多機 > 平面化
+
+# ── 序列 ─────────────────────────────
+sequence.settings
+sequence.renderInToOut       # 算圖入點到出點（播放卡時用）
+sequence.deleteRenderFiles
+sequence.addEdit             # 加入編輯點（剃刀）
+sequence.addEditAllTracks
+sequence.applyAudioTransition # 套用音訊轉場（交叉淡化）
+sequence.lift                # 提取
+sequence.extract             # 擷取
+sequence.closeGap            # 關閉間隙
+sequence.goToNextGap
+sequence.goToPrevGap
+sequence.snap                # 時間軸對齊
+sequence.linkedSelection     # 連結的選取
+sequence.addTracks
+sequence.deleteTracks
+
+# ── 標記 ─────────────────────────────
+markers.markIn
+markers.markOut
+markers.markClip
+markers.goToIn
+markers.goToOut
+markers.clearIn
+markers.clearOut
+markers.clearInOut
+markers.add                  # 新增標記
+markers.goNext
+markers.goPrev
+markers.clearCurrent
+markers.clearAll
+
+# ── 圖形（只留文字，用來打來賓名字）───
+graphics.newText
+
+# ── 檢視 ─────────────────────────────
+view.zoomIn
+view.zoomOut
+view.zoomToSequence
+view.resetInterfaceZoom
+view.playbackRes.*           # 播放解析度（電腦慢就調低）
+view.pausedRes.*
+view.display.composite
+view.display.multicam
+multicam.toggleView          # 多機檢視
+view.magnification.fit
+view.theme.*                 # 外觀深淺
+
+# ── 視窗 ─────────────────────────────
+window.workspace.editing     # 工作區：編輯
+window.workspace.audio       # 工作區：音訊
+window.workspace.reset       # 重設為儲存的版面
+window.panel.Project
+window.panel.Source
+window.panel.Program
+window.panel.Timeline
+window.panel.Tools
+window.panel.AudioMeters
+window.panel.EffectControls
+window.panel.AudioClipMixer
+window.panel.Markers
+window.panel.History
+
+# ── 說明 ─────────────────────────────
+app.about
