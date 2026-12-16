@@ -68,6 +68,11 @@ fn is_menu_id(id: &str) -> bool {
     id.starts_with("window.workspace.") || id.starts_with("file.openRecent.") || menu_ids().contains(id)
 }
 
+/// Whether the teaching build is on (it is unless `FILMCRAFT_FULL` is set).
+pub fn active() -> bool {
+    rules().on
+}
+
 /// Whether teaching mode keeps the user from running `id`.
 pub fn blocked(id: &str) -> bool {
     let r = rules();

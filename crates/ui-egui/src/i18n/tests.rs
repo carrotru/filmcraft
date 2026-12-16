@@ -84,7 +84,7 @@ fn unknown_strings_pass_through_and_languages_round_trip() {
     for (l, name) in [
         (Language::PtBr, "Português (Brasil)"),
         (Language::Uk, "Українська"),
-        (Language::ZhCn, "简体中文"),
+        (Language::ZhCn, "繁體中文"),
         (Language::De, "Deutsch"),
         (Language::Ru, "Русский"),
         (Language::Fr, "Français"),

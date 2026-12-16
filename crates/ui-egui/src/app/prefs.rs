@@ -115,6 +115,8 @@ impl FilmcraftApp {
         if prev.as_ref().is_none_or(|q| q.general.interface_language != p.general.interface_language) {
             let language = match i18n::Language::parse(&p.general.interface_language) {
                 Some(l) => l,
+                // Podcast teaching build: Chinese until the user picks a language in Edit > Language.
+                None if p.general.interface_language == "system" && crate::teaching::active() => i18n::Language::ZhCn,
                 None if p.general.interface_language == "system" => {
                     i18n::Language::from_locales(&self.hooks.system_languages.as_ref().map(|f| f()).unwrap_or_default())
                 }

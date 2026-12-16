@@ -129,7 +129,7 @@ impl Language {
             Self::Es => "Español",
             Self::PtBr => "Português (Brasil)",
             Self::Uk => "Українська",
-            Self::ZhCn => "简体中文",
+            Self::ZhCn => "繁體中文",
             Self::De => "Deutsch",
             Self::Ru => "Русский",
             Self::Fr => "Français",

@@ -238,7 +238,7 @@ pub(super) static CATEGORIES: &[Category] = &[
                     ("ru", "Русский"),
                     ("uk", "Українська"),
                     ("ja", "日本語"),
-                    ("zh-cn", "简体中文"),
+                    ("zh-cn", "繁體中文"),
                     ("ko", "한국어"),
                 ]),
                 true,
