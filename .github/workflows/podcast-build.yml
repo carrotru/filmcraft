@@ -116,8 +116,18 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: bash packaging/macos/nightly.sh --arch aarch64
-      - name: Rename
-        run: mv "$RUNNER_TEMP/dist/filmcraft-$FILMCRAFT_VERSION-macos-aarch64-nightly.zip" "$RUNNER_TEMP/FilmCraft-Podcast-Mac.zip"
+      # Seal the bundle with an ad-hoc signature (free, no Apple account). Without it, macOS calls
+      # the downloaded app "damaged"; with it, students get "Open Anyway" in System Settings.
+      - name: Ad-hoc sign and rename
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/adhoc"
+          mkdir -p "$work"
+          ditto -x -k "$RUNNER_TEMP/dist/filmcraft-$FILMCRAFT_VERSION-macos-aarch64-nightly.zip" "$work"
+          app="$(find "$work" -maxdepth 1 -name '*.app' | head -1)"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          ditto -c -k --norsrc --keepParent "$app" "$RUNNER_TEMP/FilmCraft-Podcast-Mac.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
